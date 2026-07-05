@@ -24,3 +24,5 @@ exist in any org file under the roam directory, and show their files in dired."
     (if orphans
         (dired (cons "Orphaned attachments" orphans))
       (message "No orphaned attachments found."))))
+
+(provide 'org-janitor)
