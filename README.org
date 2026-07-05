@@ -1,0 +1,78 @@
+#+title: org-janitor
+#+author: Justin
+
+Find orphaned =org-attach= directories in your org-roam data directory.
+
+* Overview
+
+Over time, org-attach data directories can accumulate attachments whose
+owning headings or notes have long since been deleted.  =org-janitor=
+scans your attachment data directory, checks whether each attachment ID
+is still referenced anywhere in your org files, and presents the files
+of unreferenced ("orphaned") attachment directories in a Dired buffer
+so you can inspect and delete them at your leisure.
+
+* Requirements
+
+- Emacs 27.1 or later
+- A =grep= executable on your =PATH= (configurable, see below)
+
+* Installation
+
+Clone or copy =org-janitor.el= somewhere on your =load-path=, then:
+
+#+begin_src emacs-lisp
+(use-package org-janitor
+  :load-path "~/path/to/org-janitor/"
+  :commands org-janitor-find-orphaned-attachments
+  :custom
+  (org-janitor-roam-dir "~/org/roam/")
+  (org-janitor-data-dir "~/org/roam/data/"))
+#+end_src
+
+* Usage
+
+Run:
+
+: M-x org-janitor-find-orphaned-attachments
+
+If orphaned attachments are found, they are listed in a Dired buffer.
+From there you can mark files with =m= and delete them with =D=, or use
+any other Dired commands to inspect them first.
+
+If no orphans are found, a message says so and no buffer is created.
+
+* Configuration
+
+| Variable                    | Default                        | Description                                              |
+|-----------------------------+--------------------------------+----------------------------------------------------------|
+| =org-janitor-roam-dir=      | =<org-directory>/roam/=        | Directory whose =.org= files are searched for IDs        |
+| =org-janitor-data-dir=      | =nil= (means =<roam-dir>/data/=) | Directory containing org-attach data directories       |
+| =org-janitor-grep-program=  | ="grep"=                       | Program used to search org files for attachment IDs      |
+
+All options are in the =org-janitor= customize group
+(=M-x customize-group RET org-janitor=).
+
+* How it works
+
+org-attach (with the default =org-attach-id-to-path-function-list=)
+stores attachments for an ID like =3f9a...= under
+=data/3f/9a.../=, i.e. the first two characters of the ID form the
+parent directory and the rest form the subdirectory.
+
+=org-janitor= walks this two-level structure, reconstructs each ID, and
+greps for it (as a fixed string) across all =.org= files under
+=org-janitor-roam-dir=.  Any attachment directory whose ID is not found
+anywhere is considered orphaned, and all files inside it are collected
+into the Dired listing.
+
+* Caveats
+
+- The check is deliberately *conservative*: an ID occurring anywhere in
+  any org file — even in plain text, not just as an =:ID:= property —
+  counts as referenced.  This makes false positives (wrongly flagged
+  orphans) unlikely, at the cost of possibly missing some real orphans.
+- Only the default two-level (=xy/rest-of-id=) org-attach directory
+  layout is supported.
+- Deletion is never automatic; org-janitor only ever *lists* files.
+  You decide what to remove in Dired.
